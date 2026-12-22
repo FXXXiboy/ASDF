@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>말맛 - 우리말 방언 체험소</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind Dark Mode 설정 (class 전략) -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* 커스텀 애니메이션 정의 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    @keyframes popBounce {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-shake { animation: shake 0.4s ease-in-out; }
+    .animate-pop { animation: popBounce 0.35s ease-out; }
+    .animate-slide-down { animation: slideDown 0.3s ease-out forwards; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    body {
+      background-color: #FAF8F5;
+      color: #1e293b;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    html.dark body {
+      background-color: #020617;
+      color: #f1f5f9;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full overflow-x-hidden font-sans selection:bg-orange-200 selection:text-orange-900 pb-20 md:pb-0">
+
+  <!-- 데스크톱 및 태블릿 상단 내비게이션 바 -->
+  <header class="sticky top-0 z-30 backdrop-blur-md border-b bg-[#FAF8F5]/90 border-stone-200/80 dark:bg-slate-950/90 dark:border-slate-800 transition-colors duration-300">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- 로고 -->
+      <button onclick="switchTab('home')" class="flex items-center gap-2.5 group focus:outline-none shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-rose-500 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div class="text-left">
+          <span class="font-extrabold text-xl tracking-tight block leading-none text-slate-800 dark:text-white">말맛</span>
+          <span class="text-[11px] font-medium text-stone-500 hidden sm:block">우리말 방언 체험소</span>
+        </div>
+      </button>
+
+      <!-- 데스크톱 내비게이션 메뉴 -->
+      <nav id="desktop-nav" class="hidden md:flex items-center gap-1 p-1 rounded-2xl bg-stone-200/60 dark:bg-slate-800/80">
+        <button data-tab="home" onclick="switchTab('home')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all">
+          <i data-lucide="home" class="w-4 h-4"></i><span>홈</span>
+        </button>
+        <button data-tab="quiz" onclick="switchTab('quiz')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all">
+          <i data-lucide="help-circle" class="w-4 h-4"></i><span>방언 퀴즈</span>
+        </button>
+        <button data-tab="compare" onclick="switchTab('compare')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all">
+          <i data-lucide="message-square" class="w-4 h-4"></i><span>상황 비교</span>
+        </button>
+      </nav>
+
+      <!-- 우측 보조 영역: 최고 점수 배지 + 다크모드 토글 -->
+      <div class="flex items-center gap-2">
+        <div id="header-best-score" class="hidden sm:flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-full border bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-300" title="역대 퀴즈 최고 기록">
+          <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+          <span id="header-best-score-text">0점</span>
+        </div>
+        <button id="theme-toggle-btn" onclick="toggleTheme()" aria-label="테마 전환" class="p-2 rounded-xl border transition-colors bg-white border-stone-200 text-slate-600 hover:bg-stone-100 dark:bg-slate-800 dark:border-slate-700 dark:text-amber-400 dark:hover:bg-slate-700">
+          <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 렌더링 영역 -->
+  <main id="app-main" class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10"></main>
+
+  <!-- 모바일 전용 하단 탭 바 -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 backdrop-blur-md border-t px-2 bg-white/95 border-stone-200 dark:bg-slate-900/95 dark:border-slate-800 transition-colors duration-300">
+    <div class="flex items-center justify-around h-16">
+      <button data-tab="home" onclick="switchTab('home')" class="mobile-nav-btn flex flex-col items-center justify-center w-20 h-full gap-1 transition-colors">
+        <div class="icon-wrap p-1.5 rounded-xl transition-colors"><i data-lucide="home" class="w-5 h-5"></i></div>
+        <span class="text-[11px] font-bold">홈</span>
+      </button>
+      <button data-tab="quiz" onclick="switchTab('quiz')" class="mobile-nav-btn flex flex-col items-center justify-center w-20 h-full gap-1 transition-colors">
+        <div class="icon-wrap p-1.5 rounded-xl transition-colors"><i data-lucide="help-circle" class="w-5 h-5"></i></div>
+        <span class="text-[11px] font-bold">방언 퀴즈</span>
+      </button>
+      <button data-tab="compare" onclick="switchTab('compare')" class="mobile-nav-btn flex flex-col items-center justify-center w-20 h-full gap-1 transition-colors">
+        <div class="icon-wrap p-1.5 rounded-xl transition-colors"><i data-lucide="message-square" class="w-5 h-5"></i></div>
+        <span class="text-[11px] font-bold">상황 비교</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 하이라이트 단어 유래 설명 모달 -->
+  <div id="word-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4" onclick="closeWordModal()">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-stone-200 dark:border-slate-700 space-y-4 animate-pop" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <span id="modal-badge" class="px-3 py-1 rounded-full text-xs font-bold border"></span>
+        <button onclick="closeWordModal()" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-slate-800 text-stone-400 hover:text-stone-700 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-1">
+        <h3 id="modal-word" class="text-2xl font-extrabold text-slate-800 dark:text-white"></h3>
+        <p id="modal-meaning" class="text-sm font-bold text-orange-600"></p>
+      </div>
+      <p id="modal-origin" class="text-sm text-stone-600 dark:text-slate-300 leading-relaxed bg-[#FAF8F5] dark:bg-slate-800 p-4 rounded-2xl"></p>
+      <button onclick="closeWordModal()" class="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm transition-colors">
+        확인
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 지역별 메타데이터 및 컬러 설정
+    const REGION_CONFIG = {
+      경상: { name: '경상', badge: 'bg-rose-100 text-rose-700 border-rose-200', border: 'border-rose-200', lightBg: 'bg-rose-50', emoji: '🌊' },
+      전라: { name: '전라', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200', border: 'border-emerald-200', lightBg: 'bg-emerald-50', emoji: '🍚' },
+      충청: { name: '충청', badge: 'bg-amber-100 text-amber-800 border-amber-200', border: 'border-amber-200', lightBg: 'bg-amber-50', emoji: '🌰' },
+      강원: { name: '강원', badge: 'bg-teal-100 text-teal-800 border-teal-200', border: 'border-teal-200', lightBg: 'bg-teal-50', emoji: '🥔' },
+      제주: { name: '제주', badge: 'bg-orange-100 text-orange-700 border-orange-200', border: 'border-orange-200', lightBg: 'bg-orange-50', emoji: '🍊' },
+      표준어: { name: '표준어', badge: 'bg-slate-200 text-slate-700 border-slate-300', border: 'border-slate-200', lightBg: 'bg-slate-50', emoji: '🏙️' }
+    };
+
+    // 방언 데이터셋
+    const DIALECT_DATA = {
+      quizzes: [
+        { id: "gs_1", region: "경상", dialect: "단디 해라!", options: ["단단하게 묶어라", "똑바로, 확실하게 해라", "단것을 좀 먹어라", "천천히 걸어라"], answerIndex: 1, standard: "제대로, 확실하게 해라", explanation: "표준어 '단단히'가 경상도식 축약과 발음을 거치며 '단디'가 되었습니다. 군대 선임이나 경상도 부모님께 이 말을 들었다면 정신을 바짝 차려야 합니다!" },
+        { id: "gs_2", region: "경상", dialect: "방에 좀 치아라, 엉망진창이네.", options: ["방에 커튼 좀 쳐라", "방에 불 좀 꺼라", "방 좀 치워라", "방에 이불 좀 깔아라"], answerIndex: 2, standard: "방 좀 치워라", explanation: "'치우다'의 경상도식 활용입니다. 참고로 '치아라'는 물건이나 방을 정리할 때도 쓰지만, '에이, 그만 치아라(그만둬라/포기해라)'라는 뜻으로도 아주 찰지게 쓰입니다." },
+        { id: "gs_3", region: "경상", dialect: "억수로 반갑데이~", options: ["조금 반갑네", "무척이나 반갑네", "오랜만에 보네", "억지로 반가워하네"], answerIndex: 1, standard: "무척이나 반갑네", explanation: "'억수(하늘에서 구멍 뚫린 듯 쏟아지는 비)'에서 유래해 '그만큼 엄청나다, 무척 많다'라는 뜻으로 씁니다. '억수로 맛있다', '억수로 춥다'처럼 어디든 붙일 수 있는 만능 부사죠." },
+        { id: "jl_1", region: "전라", dialect: "거시기, 그거 좀 주쇼잉.", options: ["거울 좀 주세요", "저기 있는 그거(이름이 안 떠오르는 것) 좀 주세요", "거스름돈 좀 주세요", "가위 좀 주세요"], answerIndex: 1, standard: "저기 있는 그 물건 좀 주세요", explanation: "전라도 화법의 마스터키 '거시기'! 명사, 동사, 형용사, 부사를 모두 대체할 수 있는 한국어 최고의 멀티 플레이어입니다. 문맥과 눈빛으로만 통하는 고도의 텔레파시 언어죠." },
+        { id: "jl_2", region: "전라", dialect: "아따, 오늘 날씨 귄있네~", options: ["날씨가 아주 춥네", "날씨가 우중충하네", "날씨가 멋지고 매력 있네", "날씨가 너무 덥네"], answerIndex: 2, standard: "오늘 날씨 참 멋지고 매력 있네", explanation: "'귄있다'는 전라도에서 최고의 칭찬입니다! 단순히 예쁜 것을 넘어 '자꾸 보고 싶고 끌리는 은근한 매력(기품+매력)'이 있다는 뜻으로, 사람이나 풍경에 모두 쓰이는 고급 표현입니다." },
+        { id: "jl_3", region: "전라", dialect: "밥은 묵었냐? 욕봤다.", options: ["고생했다, 수고했다", "욕 좀 먹었다", "배고프다", "잘못했다"], answerIndex: 0, standard: "고생했다, 수고했다", explanation: "여기서 '욕(辱)'은 나쁜 말이 아니라 '수고, 고생'을 뜻합니다. 힘든 일을 마친 사람에게 따뜻한 위로를 건넬 때 쓰는 아주 정겨운 표현이니 오해하지 마세요!" },
+        { id: "cc_1", region: "충청", dialect: "아유, 이 집 밥이 아주 개미가 있네.", options: ["밥에 개미가 들어갔네", "밥이 아주 감칠맛 나고 맛있네", "밥 양이 너무 적네", "밥이 너무 달네"], answerIndex: 1, standard: "이 집 밥이 아주 감칠맛 나고 맛있네", explanation: "곤충 개미가 아닙니다! 전라도와 충청도에서 '개미(가) 있다'는 음식의 깊은 맛과 감칠맛이 끝내준다는 뜻입니다. 식당 주인에게 이 말을 하면 서비스가 나올지도 몰라요." },
+        { id: "cc_2", region: "충청", dialect: "저기 가다 보면 나오는디, 시방 갈 겨?", options: ["지금 바로 갈 거야?", "천천히 갈 거야?", "시내로 갈 거야?", "누구랑 갈 거야?"], answerIndex: 0, standard: "지금 바로 갈 거야?", explanation: "'시방(時方)'은 '지금, 당장'을 뜻하는 말입니다. 여유롭고 느긋해 보이는 충청도 사투리지만, 의외로 핵심만 툭 던지는 직관적인 매력이 있습니다." },
+        { id: "cc_3", region: "충청", dialect: "괜찮유~ (식당에서 찌개를 쏟기 직전에)", options: ["정말 괜찮으니 신경 쓰지 마라", "조금만 더 조심해 달라 (은근한 경고)", "얼른 닦아달라", "새로 끓여달라"], answerIndex: 1, standard: "조심해서 다뤄주세요", explanation: "충청도 화법의 백미는 '여백의 미'와 '반어법'입니다. '괜찮유'는 문자 그대로 괜찮다는 뜻이기도 하지만, 상황에 따라서는 상대의 눈치를 살살 긁는 뼈 있는 한마디가 되기도 합니다." },
+        { id: "gw_1", region: "강원", dialect: "우리 오늘 감자바위나 먹으러 갈래?", options: ["감자로 만든 떡이나 전", "강원도 사람(또는 묵직한 사람)을 부르는 별명", "돌멩이 모양의 초콜릿", "구운 감자와 바위"], answerIndex: 1, standard: "강원도 사람을 친근하게 이르는 말", explanation: "'감자바위'는 음식이 아니라 강원도 사람의 우직하고 순박한 성격을 감자와 바위에 빗대어 부르는 친근한 별칭입니다. (물론 실제로 감자요리도 엄청 맛있죠!)" },
+        { id: "gw_2", region: "강원", dialect: "어이구, 거기 섰으면 추운데 어여 드오.", options: ["어서 들어오세요", "어서 가세요", "어서 드세요", "어서 앉으세요"], answerIndex: 0, standard: "어서 들어오세요", explanation: "강원도 사투리의 특징은 군더더기 없는 담백함입니다. '드오'는 '들어오라'는 뜻으로, 겉은 투박해 보여도 속은 따뜻한 강원도식 환대가 담겨 있습니다." },
+        { id: "gw_3", region: "강원", dialect: "얘, 너 어째 그리 맹하냐? 정신 좀 차려라.", options: ["어째 그리 똑똑하냐", "어째 그리 멍하고 어리숙하냐", "어째 그리 화가 났냐", "어째 그리 빠르냐"], answerIndex: 1, standard: "어째 그리 멍하고 어리숙하냐", explanation: "표준어의 '멍하다'와 비슷하지만, 강원도에서는 얌전하면서도 살짝 어리바리하거나 엉뚱한 구석이 있을 때 '맹하다'라고 표현합니다. 정겨운 핀잔에 딱 어울리는 단어죠." },
+        { id: "jj_1", region: "제주", dialect: "오늘 날씨가 촘말로 폭삭 속았수다.", options: ["날씨에게 완전히 속았다", "매우 고생하셨습니다, 수고 많으셨습니다", "날씨가 푹 젖었다", "마음이 완전히 상했다"], answerIndex: 1, standard: "매우 고생하셨습니다, 수고 많으셨습니다", explanation: "최근 드라마 제목으로도 유명해진 표현이죠! '폭삭(매우, 푹)'과 '속다(애쓰다, 고생하다)'가 합쳐진 제주어로, 사기당했다는 뜻이 아니라 따뜻한 격려와 위로의 말입니다." },
+        { id: "jj_2", region: "제주", dialect: "삼춘, 이거 얼마꽈? 하영 주쿠다.", options: ["조금만 주세요", "많이 주세요", "빨리 주세요", "싸게 주세요"], answerIndex: 1, standard: "많이 주세요", explanation: "제주어의 '하영'은 중세 국어 '하다(많다)'의 원형이 그대로 살아남은 귀한 단어입니다. 참고로 제주에서는 동네 어르신(남녀 불문)을 친근하게 '삼춘'이라고 부릅니다." },
+        { id: "jj_3", region: "제주", dialect: "거기 가는 길은 좀 멜라져마씸.", options: ["길이 아주 넓고 좋다", "길이 멀고 험하다 (또는 미끄럽다)", "길이 아주 짧다", "길이 직선으로 뻗어있다"], answerIndex: 1, standard: "거기 가는 길은 좀 멀고 험해요", explanation: "제주어는 중세 국어와 고유어가 많이 섞여 있어 육지 사람에게는 외국어처럼 들리기도 합니다. '멜라지다'처럼 생동감 넘치는 표현들이 제주의 거친 자연환경과 잘 어우러져 있습니다." }
+      ],
+      situations: [
+        {
+          id: "sit_restaurant",
+          title: "🍽️ 식당에서 반찬 리필하기",
+          context: "고깃집에서 고기를 먹던 중, 너무 맛있는 파절이와 김치가 떨어져서 사장님께 리필을 요청하는 상황입니다.",
+          dialogues: [
+            { region: "표준어", speaker: "손님", text: "이모님, 여기 김치랑 파절이 좀 더 주실 수 있나요? 너무 맛있네요!", tip: "정중하고 명확하게 요청하는 기본적인 표현입니다.", highlights: [] },
+            { region: "경상", speaker: "손님", text: "이모~ 여기 김치랑 파채 좀 더 주소! 억수로 맛있네예!", tip: "말끝을 시원하게 올리고 '억수로'를 붙여주면 인심이 두 배로 후해집니다.", highlights: [{ word: "주소", meaning: "주세요", origin: "경상도식 명령형/요청형 어미 '-소'가 붙어 정겹고 시원시원한 요청이 됩니다." }, { word: "억수로", meaning: "무척이나, 엄청나게", origin: "하늘에서 구멍 뚫린 듯 쏟아지는 비를 뜻하는 '억수'에서 유래한 만능 부사입니다." }] },
+            { region: "전라", speaker: "손님", text: "이모님, 요거 김치하고 거시기… 파절이 좀 넉넉히 주쇼잉. 아따, 간이 딱 맞네!", tip: "맛있다는 칭찬('간이 딱 맞네', '개미가 있네')을 곁들이면 반찬이 산더미처럼 쌓입니다.", highlights: [{ word: "거시기", meaning: "저기 그거 (이름이 안 떠오를 때)", origin: "명사, 동사, 형용사를 모두 대체하는 전라도 화법의 마스터키입니다." }, { word: "아따", meaning: "아이고, 참 (감탄사)", origin: "기쁨, 놀람, 아쉬움 등 모든 감정에 쓰이는 찰진 추임새입니다." }] },
+            { region: "충청", speaker: "손님", text: "사장님, 이거 김치 좀 더 주실 수 있을라나? 반찬이 아주 짭짤하니 밥도둑이여유.", tip: "직접적으로 달라고 하기보다 '~주실 수 있을라나?'처럼 은근하게 돌려서 말하는 것이 포인트!", highlights: [{ word: "있을라나", meaning: "있을까요?", origin: "상대방에게 부담을 주지 않으려 여백을 남기는 충청도식 완곡 화법입니다." }, { word: "밥도둑이여유", meaning: "밥도둑이에요", origin: "어미 끝에 '-유'를 붙여 부드럽고 여유로운 억양을 만듭니다." }] },
+            { region: "제주", speaker: "손님", text: "삼춘, 여기 김치랑 파채 좀 하영 줍서. 촘말로 맛있우다!", tip: "'삼춘'으로 호칭하고 '하영(많이)'과 '줍서(주세요)'를 조합해 보세요.", highlights: [{ word: "삼춘", meaning: "동네 어르신 (남녀 불문)", origin: "제주에서는 촌수와 관계없이 친근한 어른들을 모두 '삼춘'이라고 부릅니다." }, { word: "하영", meaning: "많이", origin: "중세 국어 '하다(많다)'의 원형이 제주어에 그대로 살아남은 귀한 단어입니다." }, { word: "촘말로", meaning: "정말로", origin: "'참말로'의 제주어 발음으로 진심을 꾹꾹 눌러 담을 때 씁니다." }] }
+          ]
+        },
+        {
+          id: "sit_appointment",
+          title: "⏰ 친구와 약속 시간에 늦었을 때",
+          context: "약속 시간보다 15분 늦게 도착한 친구에게 한마디 던지는 상황입니다.",
+          dialogues: [
+            { region: "표준어", speaker: "친구", text: "야, 너 왜 이제 와? 나 벌써 15분이나 기다렸잖아.", tip: "사실을 그대로 전달하며 가볍게 투정을 부리는 표현입니다.", highlights: [] },
+            { region: "경상", speaker: "친구", text: "니 뭐꼬, 와 이제 오노! 내 목 빠지는 줄 알았데이. 밥은 니가 사라!", tip: "목소리는 커도 끝은 '밥은 니가 사라!'로 쿨하게 넘어가는 것이 경상도식 우정입니다.", highlights: [{ word: "와 이제 오노", meaning: "왜 이제 오니?", origin: "경상도에서는 의문사가 있을 때 어미 '-노'를, 없을 때 '-나'를 정확히 구분해 씁니다." }, { word: "알았데이", meaning: "알았어~", origin: "친한 사이에서 투덜거리면서도 정이 묻어나는 종결 어미입니다." }] },
+            { region: "전라", speaker: "친구", text: "아따, 인자 오냐? 나가 기다리다 지쳐서 거시기할 뻔했네. 언능 가자잉!", tip: "살짝 퉁명스러워 보여도 '언능 가자잉'이라며 바로 다음 일정으로 넘어가는 정겨움이 있습니다.", highlights: [{ word: "인자", meaning: "이제, 지금", origin: "'이제'의 전라도식 발음입니다." }, { word: "언능", meaning: "얼른, 빨리", origin: "'얼른'의 유음화가 변형된 구수한 표현입니다." }] },
+            { region: "충청", speaker: "친구", text: "어유, 천천히 오지 그랬어~ 내일 와도 되는데.", tip: "충청도식 화법의 절정! 웃으면서 하는 말이지만 상대방을 가장 식은땀 나게 만드는 한마디입니다.", highlights: [{ word: "내일 와도 되는데", meaning: "늦어서 꽤 서운했다", origin: "극단적인 반어법과 여유로움으로 상대의 양심을 찌르는 충청도 화법의 백미입니다." }] }
+          ]
+        },
+        {
+          id: "sit_lost",
+          title: "🗺️ 낯선 동네에서 길 물어보기",
+          context: "지도 앱이 헷갈려서 지나가던 동네 어르신께 지하철역 위치를 여쭤보는 상황입니다.",
+          dialogues: [
+            { region: "표준어", speaker: "어르신", text: "이쪽으로 쭉 직진하시다가 사거리에서 오른쪽으로 도시면 바로 나옵니다.", tip: "방향과 거리를 명확하게 설명해 주는 안내입니다.", highlights: [] },
+            { region: "경상", speaker: "어르신", text: "가가 가가? 아, 저~기 쭉 가다 보면 큰 사거리 나올 끼다. 거서 오른쪽으로 꺾으몬 바로다!", tip: "성조와 리듬감이 살아있어 듣고만 있어도 머릿속에 약도가 그려집니다.", highlights: [{ word: "가가 가가?", meaning: "그 아이가 그 아이인가?", origin: "경상도 성조의 신비로움을 보여주는 대표적인 말장난 표현입니다." }, { word: "나올 끼다", meaning: "나올 것이다", origin: "'것이다'가 축약되어 경상도 특유의 힘 있는 어조를 만듭니다." }] },
+            { region: "충청", speaker: "어르신", text: "여~기서 쪼매만 가다 보면 꺾는 데가 나오는디, 거기서 오른쪽으로 싹 돌아가면 코앞이여유.", tip: "충청도 어르신의 '쪼매만'과 '코앞'은 생각보다 꽤 멀 수 있으니 마음의 준비를 하세요!", highlights: [{ word: "쪼매만", meaning: "조금만", origin: "거리감은 사람마다 다르니 어르신의 '쪼매만'은 도보 15분까지 각오해야 합니다." }, { word: "코앞이여유", meaning: "바로 앞이에요", origin: "안심시키는 말이지만 실제로는 언덕을 하나 넘어야 할 수도 있습니다." }] },
+            { region: "강원", speaker: "어르신", text: "이 길로 쭉 가다 보면 큰 길 나오거든? 거기서 오른편으로 돌아가면 금방이여.", tip: "군더더기 없이 담백하고 깔끔하게 길을 알려주시는 강원도 스타일입니다.", highlights: [{ word: "금방이여", meaning: "금방이에요", origin: "소탈하고 담백한 강원도식 종결 어미 '-이여'가 정겨움을 더합니다." }] }
+          ]
+        }
+      ]
+    };
+
+    // 전역 상태 관리
+    const state = {
+      activeTab: 'home',
+      isDark: localStorage.getItem('malmat_theme') === 'dark',
+      bestScore: Number(localStorage.getItem('malmat_best_score')) || 0,
+      bookmarks: (() => {
+        try { return JSON.parse(localStorage.getItem('malmat_bookmarks')) || []; }
+        catch { return []; }
+      })(),
+      todayIndex: Math.floor(Math.random() * DIALECT_DATA.quizzes.length),
+      showTodayMeaning: false,
+
+      // 퀴즈 상태
+      quizRegion: '전체',
+      quizIndex: 0,
+      selectedOption: null,
+      quizScore: 0,
+      wrongQuizzes: [],
+      isReviewMode: false,
+      isQuizFinished: false,
+
+      // 상황 비교 상태
+      selectedSitId: DIALECT_DATA.situations[0].id,
+      viewMode: 'split', // 'split' | 'toggle'
+      toggleTarget: 'dialect' // 'standard' | 'dialect'
+    };
+
+    // Web Speech API (TTS) 실행
+    function speakText(text) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ko-KR';
+        utterance.rate = 0.95;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        console.warn('TTS를 지원하지 않는 환경입니다.', e);
+      }
+    }
+
+    // 다크 모드 적용
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (state.isDark) {
+        html.classList.add('dark');
+        icon.setAttribute('data-lucide', 'sun');
+      } else {
+        html.classList.remove('dark');
+        icon.setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      state.isDark = !state.isDark;
+      localStorage.setItem('malmat_theme', state.isDark ? 'dark' : 'light');
+      applyTheme();
+    }
+
+    // 북마크 토글
+    function toggleBookmark(id) {
+      if (state.bookmarks.includes(id)) {
+        state.bookmarks = state.bookmarks.filter(item => item !== id);
+      } else {
+        state.bookmarks.push(id);
+      }
+      localStorage.setItem('malmat_bookmarks', JSON.stringify(state.bookmarks));
+      render();
+    }
+
+    // 최고 점수 갱신
+    function updateBestScore(pct) {
+      if (pct > state.bestScore) {
+        state.bestScore = pct;
+        localStorage.setItem('malmat_best_score', String(pct));
+      }
+      updateHeaderScore();
+    }
+
+    function updateHeaderScore() {
+      const el = document.getElementById('header-best-score');
+      const txt = document.getElementById('header-best-score-text');
+      if (state.bestScore > 0) {
+        el.classList.remove('hidden');
+        txt.textContent = `${state.bestScore}점`;
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    // 탭 전환
+    function switchTab(tab) {
+      state.activeTab = tab;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    function updateNavStyles() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+          active
+            ? 'bg-white text-slate-800 shadow-sm dark:bg-slate-700 dark:text-white'
+            : 'text-stone-600 hover:text-slate-900 hover:bg-white/50 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700/50'
+        }`;
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `mobile-nav-btn flex flex-col items-center justify-center w-20 h-full gap-1 transition-colors ${
+          active ? 'text-orange-600' : 'text-stone-400 hover:text-stone-600'
+        }`;
+        const wrap = btn.querySelector('.icon-wrap');
+        wrap.className = `icon-wrap p-1.5 rounded-xl transition-colors ${active ? 'bg-orange-50 dark:bg-orange-950/50' : ''}`;
+      });
+    }
+
+    // 모달 제어
+    function openWordModal(region, word, meaning, origin) {
+      const style = REGION_CONFIG[region] || REGION_CONFIG['표준어'];
+      document.getElementById('modal-badge').className = `px-3 py-1 rounded-full text-xs font-bold border ${style.badge}`;
+      document.getElementById('modal-badge').textContent = `${style.emoji} ${region} 단어 유래`;
+      document.getElementById('modal-word').textContent = `“${word}”`;
+      document.getElementById('modal-meaning').textContent = `표준어 뜻: ${meaning}`;
+      document.getElementById('modal-origin').textContent = origin;
+      document.getElementById('word-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeWordModal() {
+      document.getElementById('word-modal').classList.add('hidden');
+    }
+
+    // 오늘의 사투리 셔플
+    function shuffleToday() {
+      let nextIdx;
+      do {
+        nextIdx = Math.floor(Math.random() * DIALECT_DATA.quizzes.length);
+      } while (nextIdx === state.todayIndex && DIALECT_DATA.quizzes.length > 1);
+      state.todayIndex = nextIdx;
+      state.showTodayMeaning = false;
+      render();
+    }
+
+    // 퀴즈 필터링 목록 반환
+    function getActiveQuizzes() {
+      if (state.isReviewMode) return state.wrongQuizzes;
+      if (state.quizRegion === '전체') return DIALECT_DATA.quizzes;
+      return DIALECT_DATA.quizzes.filter(q => q.region === state.quizRegion);
+    }
+
+    function changeQuizRegion(region) {
+      state.quizRegion = region;
+      state.isReviewMode = false;
+      state.quizIndex = 0;
+      state.selectedOption = null;
+      state.quizScore = 0;
+      state.wrongQuizzes = [];
+      state.isQuizFinished = false;
+      render();
+    }
+
+    function selectQuizOption(idx) {
+      if (state.selectedOption !== null) return;
+      const activeQuizzes = getActiveQuizzes();
+      const currentQuiz = activeQuizzes[state.quizIndex];
+      state.selectedOption = idx;
+      if (idx === currentQuiz.answerIndex) {
+        state.quizScore += 1;
+      } else if (!state.isReviewMode) {
+        state.wrongQuizzes.push(currentQuiz);
+      }
+      render();
+    }
+
+    function nextQuiz() {
+      const activeQuizzes = getActiveQuizzes();
+      if (state.quizIndex + 1 < activeQuizzes.length) {
+        state.quizIndex += 1;
+        state.selectedOption = null;
+      } else {
+        const pct = Math.round((state.quizScore / activeQuizzes.length) * 100);
+        if (!state.isReviewMode) updateBestScore(pct);
+        state.isQuizFinished = true;
+      }
+      render();
+    }
+
+    function startReview() {
+      state.isReviewMode = true;
+      state.quizIndex = 0;
+      state.selectedOption = null;
+      state.quizScore = 0;
+      state.isQuizFinished = false;
+      render();
+    }
+
+    // 문자열 내 하이라이트 단어 변환 (안전한 HTML 이스케이프 포함)
+    function renderHighlightedText(text, highlights = [], region) {
+      if (!highlights || highlights.length === 0) return text;
+      let result = text;
+      highlights.forEach(h => {
+        const safeWord = h.word.replace(/'/g, "\\'");
+        const safeMeaning = h.meaning.replace(/'/g, "\\'");
+        const safeOrigin = h.origin.replace(/'/g, "\\'");
+        const btnHtml = `<button onclick="openWordModal('${region}', '${safeWord}', '${safeMeaning}', '${safeOrigin}')" class="inline-flex items-center px-1.5 mx-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 underline decoration-amber-500 decoration-2 underline-offset-4 transition-colors cursor-pointer" title="클릭해서 유래 보기">${h.word}</button>`;
+        result = result.split(h.word).join(btnHtml);
+      });
+      return result;
+    }
+
+    // 뷰 1: 홈 화면 렌더링
+    function renderHome() {
+      const todayQuiz = DIALECT_DATA.quizzes[state.todayIndex];
+      const style = REGION_CONFIG[todayQuiz.region] || REGION_CONFIG['표준어'];
+      const isBookmarked = state.bookmarks.includes(todayQuiz.id);
+
+      const bookmarksHtml = state.bookmarks.length > 0 ? `
+        <section class="pt-2">
+          <div class="flex items-center gap-1.5 mb-3">
+            <i data-lucide="bookmark" class="w-4 h-4 text-amber-500 fill-current"></i>
+            <h3 class="text-sm font-extrabold text-stone-500">내가 저장한 표현 (${state.bookmarks.length})</h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${state.bookmarks.map(id => {
+              const q = DIALECT_DATA.quizzes.find(item => item.id === id);
+              if (!q) return '';
+              const safeText = q.dialect.replace(/'/g, "\\'");
+              return `
+                <button onclick="speakText('${safeText}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold border transition-colors bg-white border-stone-200 text-slate-700 hover:border-amber-400 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200">
+                  <span>${REGION_CONFIG[q.region]?.emoji || ''}</span>
+                  <span>${q.dialect}</span>
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5 text-stone-400"></i>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      ` : '';
+
+      return `
+        <div class="space-y-8 animate-slide-down">
+          <!-- 소개 배너 -->
+          <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-500 via-rose-500 to-amber-500 text-white p-6 sm:p-10 shadow-lg">
+            <div class="relative z-10 max-w-xl space-y-4">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>전국 팔도 말맛 탐험</span>
+              </div>
+              <h1 class="text-3xl sm:text-4xl font-extrabold leading-tight tracking-tight">
+                같은 말, 다른 온도!<br />재미있는 사투리 여행
+              </h1>
+              <p class="text-orange-50 text-sm sm:text-base leading-relaxed">
+                경상, 전라, 충청, 강원, 제주까지! 퀴즈로 실력을 뽐내고, 일상 속 재미있는 상황을 표준어와 나란히 비교해 보세요.
+              </p>
+            </div>
+            <div class="absolute -right-12 -bottom-12 w-56 h-56 rounded-full bg-white/10 blur-2xl"></div>
+            <div class="absolute right-8 top-6 text-7xl sm:text-8xl opacity-20 select-none pointer-events-none">💬</div>
+          </section>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- 오늘의 사투리 -->
+            <section class="lg:col-span-7 rounded-3xl p-6 sm:p-7 border shadow-sm hover:shadow-md transition-all flex flex-col justify-between bg-white border-stone-200/80 dark:bg-slate-900 dark:border-slate-800">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-extrabold flex items-center gap-1.5 text-stone-800 dark:text-slate-100">
+                      <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i> 오늘의 사투리
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${style.badge}">
+                      ${style.emoji} ${todayQuiz.region}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="speakText('${todayQuiz.dialect.replace(/'/g, "\\'")}')" aria-label="음성 듣기" class="p-1.5 rounded-full transition-colors bg-stone-100 text-stone-600 hover:bg-orange-50 hover:text-orange-600 dark:bg-slate-800 dark:text-slate-300">
+                      <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="toggleBookmark('${todayQuiz.id}')" aria-label="북마크" class="p-1.5 rounded-full transition-colors ${isBookmarked ? 'bg-amber-100 text-amber-600' : 'bg-stone-100 text-stone-400 hover:text-amber-500 dark:bg-slate-800'}">
+                      <i data-lucide="bookmark" class="w-4 h-4 ${isBookmarked ? 'fill-current' : ''}"></i>
+                    </button>
+                    <button onclick="shuffleToday()" class="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full transition-colors text-stone-500 hover:text-orange-600 bg-stone-100 hover:bg-orange-50 dark:bg-slate-800 dark:text-slate-300">
+                      <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> 다른 표현
+                    </button>
+                  </div>
+                </div>
+                <div class="py-5">
+                  <p class="text-2xl sm:text-3xl font-extrabold leading-snug break-words text-slate-800 dark:text-white">“${todayQuiz.dialect}”</p>
+                </div>
+              </div>
+
+              <div class="mt-2 pt-4 border-t border-stone-100 dark:border-slate-800">
+                ${state.showTodayMeaning ? `
+                  <div class="space-y-2 animate-slide-down">
+                    <div class="flex items-baseline gap-2">
+                      <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0">표준어</span>
+                      <span class="font-bold text-slate-800 dark:text-slate-100">${todayQuiz.standard}</span>
+                    </div>
+                    <p class="text-sm leading-relaxed p-3.5 rounded-2xl text-stone-600 bg-[#FAF8F5] dark:bg-slate-800 dark:text-slate-300">${todayQuiz.explanation}</p>
+                  </div>
+                ` : `
+                  <button onclick="state.showTodayMeaning = true; render();" class="w-full py-3 rounded-2xl font-bold text-sm transition-colors flex items-center justify-center gap-2 bg-stone-100 hover:bg-stone-200/80 text-stone-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> 무슨 뜻일까? 눌러서 확인하기
+                  </button>
+                `}
+              </div>
+            </section>
+
+            <!-- 빠른 이동 카드 -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+              <button onclick="switchTab('quiz')" class="flex-1 text-left rounded-3xl p-6 border shadow-sm hover:shadow-md hover:border-orange-300 transition-all group flex items-center justify-between gap-4 bg-white border-stone-200/80 dark:bg-slate-900 dark:border-slate-800">
+                <div class="space-y-1.5">
+                  <div class="w-11 h-11 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                    <i data-lucide="help-circle" class="w-6 h-6"></i>
+                  </div>
+                  <h2 class="text-lg font-extrabold text-slate-800 dark:text-white">퀴즈 풀러 가기</h2>
+                  <p class="text-xs sm:text-sm text-stone-500">
+                    지역별·랜덤 객관식 퀴즈로 나의 사투리 내공 테스트! ${state.bestScore > 0 ? `(최고 ${state.bestScore}점)` : ''}
+                  </p>
+                </div>
+                <i data-lucide="chevron-right" class="w-6 h-6 text-stone-400 group-hover:text-orange-500 group-hover:translate-x-1 transition-all shrink-0"></i>
+              </button>
+
+              <button onclick="switchTab('compare')" class="flex-1 text-left rounded-3xl p-6 border shadow-sm hover:shadow-md hover:border-emerald-300 transition-all group flex items-center justify-between gap-4 bg-white border-stone-200/80 dark:bg-slate-900 dark:border-slate-800">
+                <div class="space-y-1.5">
+                  <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                    <i data-lucide="message-square" class="w-6 h-6"></i>
+                  </div>
+                  <h2 class="text-lg font-extrabold text-slate-800 dark:text-white">상황 비교해 보기</h2>
+                  <p class="text-xs sm:text-sm text-stone-500">식당 주문부터 길 찾기까지, 표준어와 방언 나란히 보기</p>
+                </div>
+                <i data-lucide="chevron-right" class="w-6 h-6 text-stone-400 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all shrink-0"></i>
+              </button>
+            </div>
+          </div>
+
+          ${bookmarksHtml}
+
+          <section class="pt-2">
+            <h3 class="text-xs font-bold text-stone-400 uppercase tracking-wider mb-3">수록 지역 한눈에 보기</h3>
+            <div class="flex flex-wrap gap-2">
+              ${['경상', '전라', '충청', '강원', '제주'].map(r => `
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold border bg-white dark:bg-slate-900 shadow-xs ${REGION_CONFIG[r].border}">
+                  <span>${REGION_CONFIG[r].emoji}</span><span>${r}도</span>
+                </span>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // 뷰 2: 방언 퀴즈 렌더링
+    function renderQuiz() {
+      const activeQuizzes = getActiveQuizzes();
+      const regions = ['전체', '경상', '전라', '충청', '강원', '제주'];
+
+      // 결과 화면
+      if (state.isQuizFinished) {
+        const pct = Math.round((state.quizScore / activeQuizzes.length) * 100);
+        let badgeTitle = '서울 토박이 🏙️';
+        let badgeDesc = '표준어에 아주 익숙하시군요! 사투리의 매력을 더 알아볼까요?';
+        if (pct >= 90) {
+          badgeTitle = '전국구 사투리 마스터 🏆';
+          badgeDesc = '어느 지역에 떨어뜨려 놓아도 완벽하게 적응할 실력입니다!';
+        } else if (pct >= 60) {
+          badgeTitle = '눈치 백단 현지인급 🔥';
+          badgeDesc = '센스와 어감이 뛰어나시네요! 몇 문제만 더 맞히면 마스터!';
+        }
+
+        return `
+          <div class="max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-3xl p-8 border border-stone-200 dark:border-slate-800 shadow-sm text-center space-y-6 animate-pop">
+            <div class="w-20 h-20 mx-auto rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center">
+              <i data-lucide="award" class="w-10 h-10"></i>
+            </div>
+            <div class="space-y-2">
+              <span class="inline-block px-3 py-1 rounded-full bg-orange-50 text-orange-600 text-xs font-bold">
+                ${state.isReviewMode ? '오답 복습 완료!' : `${state.quizRegion} 퀴즈 완료!`}
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white">${badgeTitle}</h2>
+              <p class="text-sm text-stone-500">${badgeDesc}</p>
+              <div class="pt-2">
+                <p class="text-stone-600 dark:text-slate-300 font-medium">
+                  총 ${activeQuizzes.length}문제 중 <strong class="text-orange-600 text-xl">${state.quizScore}문제</strong>를 맞혔어요! (${pct}점)
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-col gap-3 pt-2">
+              ${!state.isReviewMode && state.wrongQuizzes.length > 0 ? `
+                <button onclick="startReview()" class="w-full py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold transition-colors flex items-center justify-center gap-2 shadow-sm">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i> 틀린 문제 ${state.wrongQuizzes.length}개 다시 보기
+                </button>
+              ` : ''}
+              <div class="flex flex-col sm:flex-row gap-3">
+                <button onclick="changeQuizRegion(state.quizRegion)" class="flex-1 py-3.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold transition-colors flex items-center justify-center gap-2">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i> 처음부터 다시 풀기
+                </button>
+                <button onclick="changeQuizRegion('전체')" class="flex-1 py-3.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold transition-colors">
+                  다른 지역 도전
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const currentQuiz = activeQuizzes[state.quizIndex];
+      const style = REGION_CONFIG[currentQuiz.region] || REGION_CONFIG['표준어'];
+      const isAnswered = state.selectedOption !== null;
+      const isCorrect = isAnswered && state.selectedOption === currentQuiz.answerIndex;
+      const progress = ((state.quizIndex + 1) / activeQuizzes.length) * 100;
+      const isBookmarked = state.bookmarks.includes(currentQuiz.id);
+
+      return `
+        <div class="max-w-2xl mx-auto space-y-6">
+          <!-- 지역 필터 칩 -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+            ${regions.map(region => {
+              const active = !state.isReviewMode && state.quizRegion === region;
+              return `
+                <button onclick="changeQuizRegion('${region}')" class="shrink-0 px-4 py-2 rounded-full text-sm font-bold transition-all border ${
+                  active ? 'bg-slate-800 text-white border-slate-800 shadow-sm' : 'bg-white text-stone-600 border-stone-200 hover:border-stone-300 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700'
+                }">
+                  ${region === '전체' ? '🎲 전체 랜덤' : `${REGION_CONFIG[region].emoji} ${region}`}
+                </button>
+              `;
+            }).join('')}
+            ${state.isReviewMode ? `<span class="shrink-0 px-4 py-2 rounded-full text-sm font-bold bg-rose-500 text-white shadow-sm">🔄 오답 복습 중</span>` : ''}
+          </div>
+
+          <!-- 진행률 바 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-stone-500">
+              <span>문제 ${state.quizIndex + 1} / ${activeQuizzes.length}</span>
+              <span class="text-orange-600">현재 점수: ${state.quizScore}점</span>
+            </div>
+            <div class="w-full h-2.5 bg-stone-200 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-orange-400 to-rose-500 transition-all duration-300 rounded-full" style="width: ${progress}%"></div>
+            </div>
+          </div>
+
+          <!-- 퀴즈 카드 -->
+          <div class="rounded-3xl p-6 sm:p-8 border shadow-sm space-y-6 bg-white border-stone-200/80 dark:bg-slate-900 dark:border-slate-800">
+            <div class="space-y-3 text-center">
+              <div class="flex items-center justify-center gap-2">
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${style.badge}">
+                  ${style.emoji} ${currentQuiz.region} 사투리
+                </span>
+                <button onclick="speakText('${currentQuiz.dialect.replace(/'/g, "\\'")}')" aria-label="문제 음성 듣기" class="p-1.5 rounded-full transition-colors bg-stone-100 text-stone-600 hover:bg-orange-50 hover:text-orange-600 dark:bg-slate-800 dark:text-slate-300">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+                <button onclick="toggleBookmark('${currentQuiz.id}')" aria-label="문제 북마크" class="p-1.5 rounded-full transition-colors ${isBookmarked ? 'bg-amber-100 text-amber-600' : 'bg-stone-100 text-stone-400 hover:text-amber-500 dark:bg-slate-800'}">
+                  <i data-lucide="bookmark" class="w-4 h-4 ${isBookmarked ? 'fill-current' : ''}"></i>
+                </button>
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold leading-snug break-words py-2 text-slate-800 dark:text-white">“${currentQuiz.dialect}”</h2>
+              <p class="text-sm text-stone-500">이 표현의 가장 알맞은 뜻은 무엇일까요?</p>
+            </div>
+
+            <!-- 객관식 보기 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${currentQuiz.options.map((opt, idx) => {
+                let btnStyle = 'bg-[#FAF8F5] border-stone-200 text-slate-700 hover:bg-orange-50 hover:border-orange-300 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200';
+                let animClass = '';
+                let iconHtml = '';
+                if (isAnswered) {
+                  if (idx === currentQuiz.answerIndex) {
+                    btnStyle = 'bg-emerald-50 border-emerald-400 text-emerald-800 ring-2 ring-emerald-200';
+                    animClass = 'animate-pop';
+                    iconHtml = `<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5"></i>`;
+                  } else if (idx === state.selectedOption) {
+                    btnStyle = 'bg-rose-50 border-rose-400 text-rose-800';
+                    animClass = 'animate-shake';
+                    iconHtml = `<i data-lucide="x-circle" class="w-5 h-5 text-rose-500 shrink-0 mt-0.5"></i>`;
+                  } else {
+                    btnStyle = 'bg-stone-50 border-stone-100 text-stone-400 dark:bg-slate-800/50 dark:border-slate-800 dark:text-slate-500';
+                  }
+                }
+                return `
+                  <button ${isAnswered ? 'disabled' : ''} onclick="selectQuizOption(${idx})" class="p-4 rounded-2xl border-2 text-left text-sm sm:text-base font-bold transition-all flex items-start justify-between gap-2 ${btnStyle} ${animClass}">
+                    <span class="leading-snug">${opt}</span>
+                    ${iconHtml}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- 해설 박스 -->
+            ${isAnswered ? `
+              <div class="p-5 rounded-2xl border space-y-3 animate-slide-down ${isCorrect ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'}">
+                <div class="flex flex-wrap items-center gap-2 font-extrabold text-base">
+                  ${isCorrect ? '<span class="text-emerald-700">🎉 정답입니다!</span>' : '<span class="text-rose-700">😅 아쉽네요!</span>'}
+                  <span class="text-xs font-semibold text-stone-600 bg-white px-2.5 py-0.5 rounded-full border border-stone-200">표준어: ${currentQuiz.standard}</span>
+                </div>
+                <p class="text-sm text-slate-700 leading-relaxed">${currentQuiz.explanation}</p>
+                <div class="pt-1 flex justify-end">
+                  <button onclick="nextQuiz()" class="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold flex items-center gap-2 transition-colors shadow-sm">
+                    <span>${state.quizIndex + 1 < activeQuizzes.length ? '다음 문제' : '결과 보기'}</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // 뷰 3: 상황 비교 렌더링
+    function renderCompare() {
+      const currentSit = DIALECT_DATA.situations.find(s => s.id === state.selectedSitId) || DIALECT_DATA.situations[0];
+      const standard = currentSit.dialogues.find(d => d.region === '표준어');
+      const dialects = currentSit.dialogues.filter(d => d.region !== '표준어');
+
+      return `
+        <div class="space-y-6">
+          <!-- 상황 선택 탭 -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+            ${DIALECT_DATA.situations.map(sit => {
+              const active = sit.id === state.selectedSitId;
+              return `
+                <button onclick="state.selectedSitId = '${sit.id}'; render();" class="shrink-0 px-4 py-2.5 rounded-2xl text-sm font-bold transition-all border ${
+                  active ? 'bg-orange-500 text-white border-orange-500 shadow-sm' : 'bg-white text-stone-600 border-stone-200 hover:border-orange-300 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700'
+                }">
+                  ${sit.title}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 상황 설명 + 보기 전환 -->
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-stone-200/80 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-800 dark:text-white">${currentSit.title}</h2>
+                <p class="text-sm text-stone-600 dark:text-slate-400 mt-1 leading-relaxed">${currentSit.context}</p>
+              </div>
+            </div>
+            <div class="flex items-center bg-stone-100 dark:bg-slate-800 p-1 rounded-2xl shrink-0 self-start sm:self-center">
+              <button onclick="state.viewMode = 'split'; render();" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${state.viewMode === 'split' ? 'bg-white text-slate-800 shadow-sm' : 'text-stone-500'}">
+                <i data-lucide="columns" class="w-3.5 h-3.5"></i> 나란히 비교
+              </button>
+              <button onclick="state.viewMode = 'toggle'; render();" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${state.viewMode === 'toggle' ? 'bg-white text-slate-800 shadow-sm' : 'text-stone-500'}">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> 탭으로 보기
+              </button>
+            </div>
+          </div>
+
+          <!-- 하이라이트 안내 -->
+          <div class="flex items-center gap-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 px-4 py-2.5 rounded-2xl">
+            <i data-lucide="info" class="w-4 h-4 shrink-0 text-amber-500"></i>
+            <span>문장 속 <span class="underline decoration-amber-500 decoration-2 font-bold">노란색 밑줄 단어</span>를 눌러보면 재미있는 유래와 뉘앙스 설명이 나타납니다!</span>
+          </div>
+
+          ${state.viewMode === 'toggle' ? `
+            <div class="flex rounded-2xl bg-stone-200/70 dark:bg-slate-800 p-1 max-w-sm mx-auto">
+              <button onclick="state.toggleTarget = 'standard'; render();" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${state.toggleTarget === 'standard' ? 'bg-slate-800 text-white shadow-sm' : 'text-stone-600'}">🏙️ 표준어 보기</button>
+              <button onclick="state.toggleTarget = 'dialect'; render();" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${state.toggleTarget === 'dialect' ? 'bg-orange-500 text-white shadow-sm' : 'text-stone-600'}">🗣️ 방언 보기</button>
+            </div>
+          ` : ''}
+
+          <!-- 표준어 기준 카드 -->
+          ${(state.viewMode === 'split' || state.toggleTarget === 'standard') && standard ? `
+            <div class="bg-slate-800 text-white rounded-3xl p-6 shadow-md space-y-2 animate-slide-down">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/20">🏙️ 표준어 기준</span>
+                  <span class="text-xs text-slate-300 font-medium">${standard.speaker}</span>
+                </div>
+                <button onclick="speakText('${standard.text.replace(/'/g, "\\'")}')" aria-label="표준어 듣기" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p class="text-lg sm:text-xl font-bold leading-snug pt-1 break-words">“${standard.text}”</p>
+              <p class="text-xs sm:text-sm text-slate-300 pt-1">💡 ${standard.tip}</p>
+            </div>
+          ` : ''}
+
+          <!-- 지역별 방언 카드 -->
+          ${(state.viewMode === 'split' || state.toggleTarget === 'dialect') ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 animate-slide-down">
+              ${dialects.map(d => {
+                const style = REGION_CONFIG[d.region] || REGION_CONFIG['표준어'];
+                return `
+                  <div class="rounded-3xl p-6 border-2 ${style.border} shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4 bg-white dark:bg-slate-900">
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${style.badge}">
+                          ${style.emoji} ${d.region} 버전
+                        </span>
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs font-semibold text-stone-400">${d.speaker}</span>
+                          <button onclick="speakText('${d.text.replace(/'/g, "\\'")}')" aria-label="방언 듣기" class="p-1.5 rounded-full transition-colors bg-stone-100 text-stone-600 hover:bg-orange-50 hover:text-orange-600 dark:bg-slate-800 dark:text-slate-300">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                          </button>
+                        </div>
+                      </div>
+                      <p class="text-xl font-extrabold leading-relaxed break-words text-slate-800 dark:text-white">
+                        “${renderHighlightedText(d.text, d.highlights, d.region)}”
+                      </p>
+                    </div>
+                    <div class="${style.lightBg} text-slate-700 dark:bg-slate-800 dark:text-slate-300 p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed flex items-start gap-2">
+                      <i data-lucide="lightbulb" class="w-4 h-4 shrink-0 mt-0.5 text-amber-500"></i>
+                      <span>${d.tip}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // 전체 렌더링
+    function render() {
+      updateNavStyles();
+      updateHeaderScore();
+      const main = document.getElementById('app-main');
+      if (state.activeTab === 'home') {
+        main.innerHTML = renderHome();
+      } else if (state.activeTab === 'quiz') {
+        main.innerHTML = renderQuiz();
+      } else if (state.activeTab === 'compare') {
+        main.innerHTML = renderCompare();
+      }
+      lucide.createIcons();
+    }
+
+    // 초기 실행
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      render();
+    });
+  </script>
+</body>
+</html>
